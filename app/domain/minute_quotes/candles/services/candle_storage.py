@@ -27,7 +27,7 @@ def push_candle(ticker: str, timeframe: str, candle: dict):
     # 혹시라도 LTRIM이 실패했다면 강제로 잘라냄
     if current_len > max_len:
         redis_client.ltrim(key, -max_len, -1)
-        print(f"⚠️ [FIXED] {key} trimmed again (len={current_len}→{max_len})")
+        print(f"[WARN] [FIXED] {key} trimmed again (len={current_len}→{max_len})")
 
     # 디버깅용 로그
     if current_len % 100 == 0:  # 100번째마다 한 번씩 찍기

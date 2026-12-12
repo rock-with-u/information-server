@@ -74,7 +74,7 @@
 #     if entry_price is None or entry_price == 0:
 #         return results
 
-#     # ✅ 통일된 타임프레임 리스트
+#     # 통일된 타임프레임 리스트
 #     timeframes = ["1m_", "5m_", "15m_", "1h_", "4h_", "1d_"]
 
 #     for tf in timeframes:

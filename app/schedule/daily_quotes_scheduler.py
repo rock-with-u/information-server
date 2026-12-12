@@ -29,19 +29,19 @@ def get_watchlist_symbols():
                         symbols.append(line)  # 원본 라인 유지 (주석 포함)
             
             if symbols:
-                print(f"📋 watchlist.txt에서 {len(symbols)}개 종목 로드 완료")
+                print(f"watchlist.txt에서 {len(symbols)}개 종목 로드 완료")
                 return symbols
             else:
-                print("⚠️ watchlist.txt에 유효한 종목이 없습니다.")
+                print("[WARN] watchlist.txt에 유효한 종목이 없습니다.")
                 return []
                 
     except FileNotFoundError:
-        print("❌ watchlist.txt 파일을 찾을 수 없습니다.")
+        print("[ERROR] watchlist.txt 파일을 찾을 수 없습니다.")
         print(f"   찾은 경로: {watchlist_path}")
         print("   프로젝트 루트에 watchlist.txt 파일을 생성하고 종목코드를 입력하세요.")
         return []
     except Exception as e:
-        print(f"❌ watchlist.txt 파일 읽기 오류: {e}")
+        print(f"[ERROR] watchlist.txt 파일 읽기 오류: {e}")
         return []
 
 # 모니터링할 종목 리스트
@@ -59,7 +59,7 @@ def collect_daily_quotes():
     app_secret = os.getenv("APP_SECRET")
     
     if not app_key or not app_secret:
-        print("❌ 환경 변수가 설정되지 않았습니다.")
+        print("[ERROR] 환경 변수가 설정되지 않았습니다.")
         print("   다음 단계를 따라 설정하세요:")
         print("   1. 프로젝트 루트에 .env 파일을 생성하세요")
         print("   2. .env 파일에 다음 내용을 추가하세요:")
@@ -69,16 +69,16 @@ def collect_daily_quotes():
         return
     
     if not WATCHLIST_SYMBOLS:
-        print("❌ 모니터링할 종목이 없습니다.")
+        print("[ERROR] 모니터링할 종목이 없습니다.")
         print("   watchlist.txt 파일에 유효한 종목코드를 추가하세요.")
         return
     
     token = get_access_token()
     if not token:
-        print("❌ Access Token 발급 실패로 인해 데이터 수집을 중단합니다.")
+        print("[ERROR] Access Token 발급 실패로 인해 데이터 수집을 중단합니다.")
         return
     
-    print(f"📊 {len(WATCHLIST_SYMBOLS)}개 종목 데이터 수집 시작")
+    print(f"{len(WATCHLIST_SYMBOLS)}개 종목 데이터 수집 시작")
     
     success_count = 0
     fail_count = 0
@@ -100,13 +100,13 @@ def collect_daily_quotes():
             
             if data and data.get('data'):
                 success_count += 1
-                print(f"✅ {symbol} ({symbol_name}): {data.get('count', 0)}일 데이터 수집 완료")
+                print(f"{symbol} ({symbol_name}): {data.get('count', 0)}일 데이터 수집 완료")
                 
                 # 보조지표 계산 (Redis 저장 포함)
                 indicators = calculate_technical_indicators(data['data'], symbol=symbol)
                 
                 if indicators:
-                    print(f"📊 {symbol} 보조지표:")
+                    print(f"{symbol} 보조지표:")
                     if indicators.get('rsi'):
                         print(f"   RSI: {indicators['rsi']:.2f}")
                     if indicators.get('macd'):
@@ -133,14 +133,14 @@ def collect_daily_quotes():
                 
             else:
                 fail_count += 1
-                print(f"❌ {symbol} ({symbol_name}): 데이터 수집 실패")
+                print(f"[ERROR] {symbol} ({symbol_name}): 데이터 수집 실패")
                 
         except Exception as e:
             fail_count += 1
-            print(f"❌ {symbol} ({symbol_name}) 처리 중 에러: {e}")
+            print(f"[ERROR] {symbol} ({symbol_name}) 처리 중 에러: {e}")
     
     print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] 일별 시세 데이터 수집 완료")
-    print(f"📊 결과: 성공 {success_count}개, 실패 {fail_count}개")
+    print(f"결과: 성공 {success_count}개, 실패 {fail_count}개")
 
 def start_daily_quotes_scheduler():
     """

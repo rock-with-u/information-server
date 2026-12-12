@@ -33,7 +33,7 @@ async def start_quotes():
     try:
         await running_task
     except asyncio.CancelledError:
-        print("🛑 구독 루프 중단됨", flush=True)
+        print("구독 루프 중단됨", flush=True)
 
 
 STOCKS = [

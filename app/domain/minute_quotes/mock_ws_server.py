@@ -37,13 +37,13 @@ async def handler(ws):
         msg = f"0|H0STCNT0|{symbol}|{payload}"
 
         await ws.send(msg)
-        print(f"📤 mock tick {symbol}: {price} ({change_rate}%) 강도={strength}")
+        print(f"mock tick {symbol}: {price} ({change_rate}%) 강도={strength}")
         await asyncio.sleep(0.4)
 
 
 async def main():
     server = await websockets.serve(handler, "localhost", 31000)
-    print("✅ mock 시세 서버 시작됨 (^, | 포맷 — 실제 한투 순서 반영)")
+    print("mock 시세 서버 시작됨 (^, | 포맷 — 실제 한투 순서 반영)")
     await server.wait_closed()
 
 

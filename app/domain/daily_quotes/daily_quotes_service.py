@@ -37,7 +37,7 @@ def get_daily_quotes(
 
     token = get_access_token()
     if not token:
-        print("❌ Access Token 없음. 요청 중단.")
+        print("[ERROR] Access Token 없음. 요청 중단.")
         return None
 
     headers = {
@@ -63,11 +63,11 @@ def get_daily_quotes(
             if res.status_code == 200:
                 return process_daily_data(res.json(), symbol, symbol_name)
             else:
-                print(f"❌ 일별 시세 조회 실패: {res.status_code}")
+                print(f"[ERROR] 일별 시세 조회 실패: {res.status_code}")
                 print(f"   응답 내용: {res.text}")
                 return None
     except Exception as e:
-        print(f"❌ 일별 시세 요청 에러: {e}")
+        print(f"[ERROR] 일별 시세 요청 에러: {e}")
         return None
 
 
@@ -79,16 +79,16 @@ def get_access_token() -> str | None:
 
         if not token:
             # 없으면 직접 발급
-            print("⚠️  Redis에 Access Token이 없습니다. 직접 발급 시도...")
+            print("[WARN] Redis에 Access Token이 없습니다. 직접 발급 시도...")
             token = issue_new_access_token()
 
         if token:
             return token.decode("utf-8") if isinstance(token, bytes) else token
         else:
-            print("❌ Access Token 발급 실패")
+            print("[ERROR] Access Token 발급 실패")
             return None
     except Exception as e:
-        print(f"❌ Redis Access Token 조회 실패: {e}")
+        print(f"[ERROR] Redis Access Token 조회 실패: {e}")
         return None
 
 
@@ -116,15 +116,15 @@ def issue_new_access_token() -> str | None:
                 redis_client.setex(
                     "kis:admin:access-token", expires_in - 60, access_token
                 )
-                print(f"✅ 새 Access Token 발급 성공 (유효기간: {expires_in}초)")
+                print(f"새 Access Token 발급 성공 (유효기간: {expires_in}초)")
 
                 return access_token
             else:
-                print(f"❌ Access Token 발급 실패: {res.status_code}")
+                print(f"[ERROR] Access Token 발급 실패: {res.status_code}")
                 print(f"   응답: {res.text}")
                 return None
     except Exception as e:
-        print(f"❌ Access Token 발급 에러: {e}")
+        print(f"[ERROR] Access Token 발급 에러: {e}")
         return None
 
 
@@ -172,7 +172,7 @@ def get_52week_high_low(symbol: str) -> dict:
 
             return {}
     except Exception as e:
-        print(f"⚠️  52주 고저 조회 에러: {e}")
+        print(f"[WARN] 52주 고저 조회 에러: {e}")
         return {}
 
 
@@ -255,7 +255,7 @@ def calculate_technical_indicators(quotes_data, symbol=None):
                 redis_client.rpush(indicator_key, json.dumps(clean_indicators))
                 redis_client.ltrim(indicator_key, -30, -1)
                 print(
-                    f"✅ Redis 저장: {indicator_key} ({len(clean_indicators)-1}개 지표, 날짜: {latest_date})"
+                    f"Redis 저장: {indicator_key} ({len(clean_indicators)-1}개 지표, 날짜: {latest_date})"
                 )
 
         return indicators

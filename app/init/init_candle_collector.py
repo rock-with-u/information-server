@@ -81,11 +81,11 @@ def safe_get(url, headers, params, retries=3, sleep_sec=1.0):
             res = requests.get(url, headers=headers, params=params, timeout=8)
             if res.ok:
                 return res
-            print(f"⚠️ 요청 실패 {res.status_code} (시도 {i+1}/{retries})")
+            print(f"[WARN] 요청 실패 {res.status_code} (시도 {i+1}/{retries})")
         except Exception as e:
-            print(f"❌ 네트워크 오류: {e}")
+            print(f"[ERROR] 네트워크 오류: {e}")
         time.sleep(sleep_sec)
-    raise RuntimeError("🚨 최대 재시도 초과")
+    raise RuntimeError("[ERROR] 최대 재시도 초과")
 
 
 # -----------------------------
@@ -247,7 +247,7 @@ def aggregate_4h_korea(candles):
 # 메인 (모든 종목 수집)
 # -----------------------------
 def collect_stock(symbol: str, name: str):
-    print(f"\n🚀 [{symbol}] {name} 200일치 분봉 수집 시작", flush=True)
+    print(f"\n[{symbol}] {name} 200일치 분봉 수집 시작", flush=True)
 
     all_candles = []
     now = datetime.datetime.now()
@@ -258,7 +258,7 @@ def collect_stock(symbol: str, name: str):
         candles = get_one_day_candles(symbol, date)
         if candles:
             all_candles.extend(candles)
-            print(f"📅 {symbol} {date}: 누적 {len(all_candles)}개")
+            print(f"{symbol} {date}: 누적 {len(all_candles)}개")
 
     five_min = aggregate_candles(all_candles, 5)
     fifteen_min = aggregate_candles(all_candles, 15)
@@ -278,9 +278,9 @@ def collect_stock(symbol: str, name: str):
     }.items():
         for c in data:
             push_candle(symbol, tf, c)
-        print(f"✅ [{symbol}] {tf}: {len(data)}개 저장 완료")
+        print(f"[{symbol}] {tf}: {len(data)}개 저장 완료")
 
-    print(f"🏁 [{symbol}] {name} 완료 ✅")
+    print(f"[{symbol}] {name} 완료")
 
 
 def main():
@@ -288,7 +288,7 @@ def main():
         try:
             collect_stock(stock["code"], stock["name"])
         except Exception as e:
-            print(f"❌ [{stock['code']}] {stock['name']} 오류: {e}")
+            print(f"[ERROR] [{stock['code']}] {stock['name']} 오류: {e}")
             continue
     print("｢모든 종목 수집 완료｣")
 

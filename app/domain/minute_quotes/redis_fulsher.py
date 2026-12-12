@@ -99,7 +99,7 @@ def insert_candles(conn, symbol, timeframe, candles):
     with conn.cursor() as cursor:
         cursor.executemany(sql, values)
         conn.commit()
-        print(f"[DB] {symbol}-{timeframe}: {cursor.rowcount} rows bulk inserted ✅")
+        print(f"[DB] {symbol}-{timeframe}: {cursor.rowcount} rows bulk inserted")
 
 
 def flush_redis_to_db():
@@ -179,7 +179,7 @@ def preload_from_db(symbol, timeframe, limit=200):
         pipe.lpush(key, json.dumps(row))
     pipe.ltrim(key, 0, limit - 1)
     pipe.execute()
-    print(f"[Preload] {symbol}:{timeframe} {len(rows)} candles loaded to Redis ✅")
+    print(f"[Preload] {symbol}:{timeframe} {len(rows)} candles loaded to Redis")
 
 
 def start_scheduler():

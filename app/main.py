@@ -34,7 +34,7 @@ async def lifespan(app: FastAPI):
     finally:
         shutdown_daily_quotes_scheduler()
         await stop_quotes()
-        print("[Shutdown] All schedulers and streams stopped ✅")
+        print("[Shutdown] All schedulers and streams stopped")
 
 
 app = FastAPI(title="market module", lifespan=lifespan)

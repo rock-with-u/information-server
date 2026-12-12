@@ -17,7 +17,7 @@ def _safe_update(indicators: dict, compute_func, indicator_name: str):
         if result:
             indicators.update(result)
     except Exception as e:
-        print(f"⚠️  {indicator_name} 계산 에러: {e}")
+        print(f"[WARN] {indicator_name} 계산 에러: {e}")
 
 
 def _safe_compute(compute_func, indicator_name: str):
@@ -25,7 +25,7 @@ def _safe_compute(compute_func, indicator_name: str):
     try:
         return compute_func()
     except Exception as e:
-        print(f"⚠️  {indicator_name} 계산 에러: {e}")
+        print(f"[WARN] {indicator_name} 계산 에러: {e}")
         return None
 
 
@@ -45,7 +45,7 @@ def calculate_and_save_indicators(symbol: str, timeframe: str) -> dict:
     candles_raw = redis_client.lrange(candle_key, 0, -1)
     
     if not candles_raw:
-        print(f"⚠️  [{symbol}:{timeframe}] 캔들 데이터 없음")
+        print(f"[WARN] [{symbol}:{timeframe}] 캔들 데이터 없음")
         return {}
     
     # 2. 캔들 파싱
@@ -91,7 +91,7 @@ def calculate_and_save_indicators(symbol: str, timeframe: str) -> dict:
         _safe_update(indicators, lambda: compute_opening_range_indicators(highs, lows, prices), "Opening Range")
     
     if not indicators:
-        print(f"⚠️  [{symbol}:{timeframe}] 계산된 지표 없음")
+        print(f"[WARN] [{symbol}:{timeframe}] 계산된 지표 없음")
         return {}
     
     # 4. Kafka 발행 (봉 데이터 + 지표)
@@ -126,7 +126,7 @@ def _publish_to_kafka(symbol: str, timeframe: str, candles: list, indicators: di
             callback=delivery_report
         )
         producer.poll(0)
-        print(f"📤 [{symbol}:{timeframe}] Kafka 발행: 봉 + {len(clean_indicators)}개 지표")
+        print(f"[{symbol}:{timeframe}] Kafka 발행: 봉 + {len(clean_indicators)}개 지표")
     except Exception as e:
-        print(f"❌ Kafka 발행 에러: {e}")
+        print(f"[ERROR] Kafka 발행 에러: {e}")
 

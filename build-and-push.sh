@@ -3,12 +3,12 @@
 
 set -e  # 에러 발생 시 중단
 
-echo "🔐 ECR 로그인 중..."
+echo "ECR 로그인 중..."
 aws ecr get-login-password --region ap-northeast-2 | \
   docker login --username AWS --password-stdin 618221165332.dkr.ecr.ap-northeast-2.amazonaws.com
 
 echo ""
-echo "🐳 Docker 이미지 빌드 및 푸시 시작..."
+echo "Docker 이미지 빌드 및 푸시 시작..."
 echo "   플랫폼: linux/amd64"
 echo "   이미지: 618221165332.dkr.ecr.ap-northeast-2.amazonaws.com/data-server:latest"
 echo ""
@@ -23,9 +23,9 @@ docker buildx build \
   .
 
 echo ""
-echo "✅ 빌드 및 푸시 완료!"
+echo "빌드 및 푸시 완료!"
 echo ""
-echo "🔄 Kubernetes 배포 업데이트 (선택사항):"
+echo "Kubernetes 배포 업데이트 (선택사항):"
 echo "   kubectl rollout restart deployment data-server -n data"
 echo "   kubectl rollout status deployment data-server -n data"
 

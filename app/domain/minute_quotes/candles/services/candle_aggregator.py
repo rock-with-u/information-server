@@ -70,7 +70,7 @@ def emit_aggregate(symbol: str, tf: str, bucket_time: datetime, candles: list):
     try:
         calculate_and_save_indicators(symbol, tf)
     except Exception as e:
-        print(f"⚠️  지표 계산 에러 [{symbol}:{tf}]: {e}", flush=True)
+        print(f"[WARN] 지표 계산 에러 [{symbol}:{tf}]: {e}", flush=True)
 
 
 def aggregate_to_higher_timeframes(symbol: str, candle_1m: dict):

@@ -30,7 +30,7 @@ QUOTE_PATH = "/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice"
 TR_ID = "FHKST03010230"
 
 # ========== Redis 연결 ==========
-print("🔗 Redis 연결 시도 중...")
+print("Redis 연결 시도 중...")
 try:
     rds = redis.StrictRedis(
         host=REDIS_HOST,
@@ -40,16 +40,16 @@ try:
         decode_responses=True,
     )
     rds.ping()
-    print(f"✅ Redis 연결 완료 ({REDIS_HOST}:{REDIS_PORT}, db={REDIS_DB})")
+    print(f"Redis 연결 완료 ({REDIS_HOST}:{REDIS_PORT}, db={REDIS_DB})")
 except redis.AuthenticationError:
-    print("❌ Redis 인증 실패 — 비밀번호를 확인하세요.")
+    print("[ERROR] Redis 인증 실패 — 비밀번호를 확인하세요.")
     sys.exit(1)
 except Exception as e:
-    print(f"❌ Redis 연결 오류: {e}")
+    print(f"[ERROR] Redis 연결 오류: {e}")
     sys.exit(1)
 
 # ========== DB 연결 ==========
-print("📡 DB 연결 시도 중...")
+print("DB 연결 시도 중...")
 conn = pymysql.connect(
     host=DB_HOST,
     port=3307,
@@ -60,16 +60,16 @@ conn = pymysql.connect(
     autocommit=True,
 )
 cur = conn.cursor()
-print("✅ DB 연결 완료")
+print("DB 연결 완료")
 
 
 # ========== KIS 토큰 (Redis에서 불러오기) ==========
 def get_token():
-    print("🔑 Redis에서 KIS Access Token 조회 중...")
+    print("Redis에서 KIS Access Token 조회 중...")
     raw = rds.get("kis:admin:access-token")
 
     if not raw:
-        raise RuntimeError("❌ Redis에 kis:admin:access-token 키가 없습니다.")
+        raise RuntimeError("[ERROR] Redis에 kis:admin:access-token 키가 없습니다.")
 
     try:
         token_data = json.loads(raw)
@@ -81,11 +81,11 @@ def get_token():
         access_token = raw.strip()
 
     if not access_token:
-        raise RuntimeError("❌ access_token 누락")
+        raise RuntimeError("[ERROR] access_token 누락")
 
     ttl = rds.ttl("kis:admin:access-token")
-    print(f"🔹 Redis 토큰 TTL: {ttl}s")
-    print(f"✅ Access Token 확인 완료 (길이: {len(access_token)}자)")
+    print(f"Redis 토큰 TTL: {ttl}s")
+    print(f"Access Token 확인 완료 (길이: {len(access_token)}자)")
     return access_token
 
 
@@ -94,15 +94,15 @@ def safe_get(url, headers, params, retries=3, sleep_sec=0.4):
     for i in range(retries):
         try:
             print(
-                f"🌐 요청 중({i+1}/{retries}): {params['FID_INPUT_DATE_1']} {params['FID_INPUT_ISCD']}"
+                f"요청 중({i+1}/{retries}): {params['FID_INPUT_DATE_1']} {params['FID_INPUT_ISCD']}"
             )
             r = requests.get(url, headers=headers, params=params, timeout=10)
             if r.ok:
                 return r
             else:
-                print(f"⚠️ 응답 실패: {r.status_code} / {r.text[:200]}")
+                print(f"[WARN] 응답 실패: {r.status_code} / {r.text[:200]}")
         except Exception as e:
-            print(f"❌ 요청 오류: {e} (시도 {i+1}/{retries})")
+            print(f"[ERROR] 요청 오류: {e} (시도 {i+1}/{retries})")
         time.sleep(sleep_sec)
     raise RuntimeError("KIS 요청 최대 재시도 초과")
 
@@ -128,11 +128,11 @@ def get_price_at_1400(stock_code: str, yyyymmdd: str) -> float | None:
         "FID_FAKE_TICK_INCU_YN": "",
     }
 
-    print(f"📅 [{yyyymmdd}] 분봉 조회 시도 중...")
+    print(f"[{yyyymmdd}] 분봉 조회 시도 중...")
     r = safe_get(BASE_URL + QUOTE_PATH, headers, params)
     data = r.json()
     output = data.get("output2", []) or []
-    print(f"🔹 [{yyyymmdd}] 데이터 수신: {len(output)}개")
+    print(f"[{yyyymmdd}] 데이터 수신: {len(output)}개")
 
     if not output:
         return None
@@ -146,12 +146,12 @@ def get_price_at_1400(stock_code: str, yyyymmdd: str) -> float | None:
     else:
         pick = output[-1]
         print(
-            f"⚠️ [{yyyymmdd}] 14시 근처 없음 → 마지막 분봉 사용 ({pick['stck_cntg_hour']})"
+            f"[WARN] [{yyyymmdd}] 14시 근처 없음 → 마지막 분봉 사용 ({pick['stck_cntg_hour']})"
         )
 
     try:
         price = float(pick["stck_prpr"])
-        print(f"💰 [{yyyymmdd}] 사용 가격: {price}")
+        print(f"[{yyyymmdd}] 사용 가격: {price}")
         return price
     except Exception:
         return None
@@ -165,13 +165,13 @@ def generate_trades(strategy_id: int, stock_code: str, days=365):
     trade_count = 0
     d = start_date
 
-    print(f"\n🚀 전략 {strategy_id} / 종목 {stock_code} 거래 생성 시작 ({days}일)")
+    print(f"\n전략 {strategy_id} / 종목 {stock_code} 거래 생성 시작 ({days}일)")
     while d <= today:
         if d.weekday() < 5:
             yyyymmdd = d.strftime("%Y%m%d")
             price = get_price_at_1400(stock_code, yyyymmdd)
             if price:
-                # ✅ 장중 랜덤 시각 (09:00~15:30)
+                # 장중 랜덤 시각 (09:00~15:30)
                 hour = random.randint(9, 15)
                 minute = random.randint(0, 59 if hour < 15 else 30)
                 executed_at = dt.datetime(
@@ -184,10 +184,10 @@ def generate_trades(strategy_id: int, stock_code: str, days=365):
                 trade_id = f"SIM_{stock_code}_{strategy_id}_{trade_count:03d}"
 
                 print(
-                    f"📝 주문 생성 중... ({trade_side}, {qty}주, {price}) [{yyyymmdd} {hour:02d}:{minute:02d}]"
+                    f"주문 생성 중... ({trade_side}, {qty}주, {price}) [{yyyymmdd} {hour:02d}:{minute:02d}]"
                 )
 
-                # ✅ stock_order INSERT
+                # stock_order INSERT
                 cur.execute(
                     """
                     INSERT INTO stock_order (
@@ -215,7 +215,7 @@ def generate_trades(strategy_id: int, stock_code: str, days=365):
                 )
                 order_id = cur.lastrowid
 
-                # ✅ trade_execution INSERT (code 포함)
+                # trade_execution INSERT (code 포함)
                 cur.execute(
                     """
                     INSERT INTO trade_execution (
@@ -245,19 +245,19 @@ def generate_trades(strategy_id: int, stock_code: str, days=365):
                 )
 
                 trade_count += 1
-                print(f"✅ 거래 {trade_count}건 누적 완료 ({yyyymmdd})")
+                print(f"거래 {trade_count}건 누적 완료 ({yyyymmdd})")
             else:
-                print(f"⚠️ {yyyymmdd} 데이터 없음")
+                print(f"[WARN] {yyyymmdd} 데이터 없음")
             time.sleep(0.25)
         d += dt.timedelta(days=1)
-    print(f"🎯 총 {trade_count}건 생성 완료")
+    print(f"총 {trade_count}건 생성 완료")
 
 
 # ========== 실행 ==========
 if __name__ == "__main__":
     if len(sys.argv) < 3:
         print(
-            "❗사용법: python insert_fake_trades.py <strategy_id:int> <stock_code:str>"
+            "사용법: python insert_fake_trades.py <strategy_id:int> <stock_code:str>"
         )
         sys.exit(1)
 
