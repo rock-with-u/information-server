@@ -169,6 +169,14 @@ def preload_from_db(symbol, timeframe, limit=200):
         return
 
     key = f"C:{symbol}:{timeframe}"
+    redis_times = [
+        parse_candle_time(json.loads(raw).get("t"))
+        for raw in redis_client.lrange(key, 0, -1)
+    ]
+    oldest = min((t for t in redis_times if t), default=None)
+    if oldest:
+        rows = [row for row in rows if row["t"] < oldest]
+
     pipe = redis_client.pipeline()
     for row in rows:
         if isinstance(row["t"], datetime):
@@ -177,7 +185,7 @@ def preload_from_db(symbol, timeframe, limit=200):
             if isinstance(v, Decimal):
                 row[k] = float(v)
         pipe.lpush(key, json.dumps(row))
-    pipe.ltrim(key, 0, limit - 1)
+    pipe.ltrim(key, -limit, -1)
     pipe.execute()
     print(f"[Preload] {symbol}:{timeframe} {len(rows)} candles loaded to Redis")
 
